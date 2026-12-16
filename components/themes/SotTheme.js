@@ -1,6 +1,5 @@
 import Header from '../Header';
 import Sunks from '../Sunks';
-import DiscordImage from '../DiscordImage';
 import Footer from '../Footer';
 import AncientCoin from '../AncientCoin';
 
@@ -8,8 +7,6 @@ export default function SotTheme({
   alignment,
   showBartender,
   sunkShipArray,
-  pushedImage,
-  setPushedImage,
   setCurrentAudio,
   showCoin,
   onCoinHidden,
@@ -23,7 +20,6 @@ export default function SotTheme({
     <>
       {showBartender && <Header alignment={alignment} />}
       <Sunks sunkShipArray={sunkShipArray} />
-      <DiscordImage pushedImage={pushedImage} setPushedImage={setPushedImage} setCurrentAudio={setCurrentAudio} />
       {showBartender && (
         <Footer
           followers={followers}

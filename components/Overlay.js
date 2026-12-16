@@ -16,6 +16,7 @@ import { themes } from './themes';
 import { rewardsByTheme } from '../config/rewards';
 import CameraHolder from './CameraHolder';
 import AudioWaveform from './AudioWaveform';
+import DiscordImage from './DiscordImage';
 //import Listener from './Listener';
 
 export default function Overlay({}) {
@@ -485,8 +486,6 @@ export default function Overlay({}) {
           alignment={alignment}
           showBartender={showBartender}
           sunkShipArray={sunkShipArray}
-          pushedImage={pushedImage}
-          setPushedImage={setPushedImage}
           setCurrentAudio={setCurrentAudio}
           showCoin={showCoin}
           onCoinHidden={handleCoinHidden}
@@ -497,6 +496,12 @@ export default function Overlay({}) {
           chatMessage={chatMessage}
         />
       )}
+      <DiscordImage
+        pushedImage={pushedImage}
+        setPushedImage={setPushedImage}
+        setCurrentAudio={setCurrentAudio}
+        isSotTheme={activeTheme === 'SoT'}
+      />
       {!isLive && (
         <div className={styles.twitchStatus}>
           <img src='/images/disconnect-plug-icon.png' alt='' />
