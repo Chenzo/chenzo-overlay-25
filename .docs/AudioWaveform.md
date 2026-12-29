@@ -20,9 +20,10 @@ POST http://localhost:3000/crewBoard/pushSound
 
 ## Picking a mic
 
-- The first time it's shown, the bar says "Click to choose a mic". Click it to list audio inputs, then pick one.
+- The first time it's shown, the bar says "Click to choose a mic". Click it to show a row of mic buttons, then pick one.
 - If the browser hasn't granted mic permission yet, it asks for it once so the device names show.
-- The chosen mic is kept while the waveform is toggled off and back on, but it resets when the page reloads.
+- The chosen mic is kept while the waveform is toggled off and back on.
+- It's also saved in the browser (`overlayMicId` in local storage). After a reload, closing the start-up menu picks it again.
 - To switch mics, click the bar again.
 
 ## Layout
@@ -67,7 +68,7 @@ Bar color is white, hardcoded in the `rgba(255, 255, 255, …)` fill.
 
 - `components/AudioWaveform.js`: new. Mic picker, Web Audio `AnalyserNode` and canvas drawing loop. No new dependencies.
 - `components/AudioWaveform.module.scss`: new. Layout, hint text and the mic list.
-- `components/Overlay.js`: new `showWaveform` state, defaulting to `false`, set by the `showWaveform` push event. Renders `<AudioWaveform active={showWaveform} />` outside of any theme.
+- `components/Overlay.js`: new `showWaveform` state, defaulting to `false`, set by the `showWaveform` push event. Renders `<AudioWaveform active={showWaveform} restoreMic={!menuOpen} />` outside of any theme.
 
 ## Future ideas
 

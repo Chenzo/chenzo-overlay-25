@@ -13,6 +13,28 @@ export default function RewardCreator({ rewards }) {
       return;
     }
 
+    // Hides or shows a reward that already exists, which keeps its uploaded icon
+    const setRewardEnabled = async (reward, isEnabled) => {
+      console.log(`${isEnabled ? 'Showing' : 'Hiding'} reward: ${reward.title}`);
+      const response = await fetch(
+        `https://api.twitch.tv/helix/channel_points/custom_rewards?broadcaster_id=${broadcasterId}&id=${reward.id}`,
+        {
+          method: 'PATCH',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Client-Id': clientId,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ is_enabled: isEnabled }),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error(`Failed to update ${reward.title} reward:`, errorData);
+      }
+    };
+
     try {
       // First, check if the custom rewards already exist
       const checkResponse = await fetch(
@@ -28,40 +50,35 @@ export default function RewardCreator({ rewards }) {
       if (checkResponse.ok) {
         const existingRewards = await checkResponse.json();
 
-        // Remove rewards left over from a theme that isn't active anymore
+        // Hide rewards left over from a theme that isn't active anymore
         for (const existingReward of existingRewards.data || []) {
           const title = existingReward.title.toLowerCase();
           const isManagedByUs = allManagedRewardTitles.includes(title);
           const belongsToActiveTheme = rewards.some((rewardConfig) => rewardConfig.title.toLowerCase() === title);
 
-          if (isManagedByUs && !belongsToActiveTheme) {
-            console.log(`🗑️ Removing reward from inactive theme: ${existingReward.title}`);
-            await fetch(
-              `https://api.twitch.tv/helix/channel_points/custom_rewards?broadcaster_id=${broadcasterId}&id=${existingReward.id}`,
-              {
-                method: 'DELETE',
-                headers: {
-                  Authorization: `Bearer ${accessToken}`,
-                  'Client-Id': clientId,
-                },
-              }
-            );
+          if (isManagedByUs && !belongsToActiveTheme && existingReward.is_enabled) {
+            await setRewardEnabled(existingReward, false);
           }
         }
 
         // Check each configured reward for the active theme
         for (const rewardConfig of rewards) {
-          const rewardExists = existingRewards.data?.some(
+          const existingReward = existingRewards.data?.find(
             (reward) => reward.title.toLowerCase() === rewardConfig.title.toLowerCase()
           );
 
-          if (rewardExists) {
-            console.log(`✅ ${rewardConfig.title} reward already exists`);
+          if (existingReward) {
+            console.log(`${rewardConfig.title} reward already exists`);
+
+            if (existingReward.is_enabled !== rewardConfig.is_enabled) {
+              await setRewardEnabled(existingReward, rewardConfig.is_enabled);
+            }
+
             continue;
           }
 
           // Create the reward
-          console.log(`🔄 Creating ${rewardConfig.title} reward...`);
+          console.log(`Creating ${rewardConfig.title} reward...`);
           const createResponse = await fetch(
             `https://api.twitch.tv/helix/channel_points/custom_rewards?broadcaster_id=${broadcasterId}`,
             {
@@ -86,15 +103,15 @@ export default function RewardCreator({ rewards }) {
 
           if (createResponse.ok) {
             const createdReward = await createResponse.json();
-            console.log(`✅ ${rewardConfig.title} reward created successfully:`, createdReward.data[0]);
+            console.log(`${rewardConfig.title} reward created successfully:`, createdReward.data[0]);
           } else {
             const errorData = await createResponse.json();
-            console.error(`❌ Failed to create ${rewardConfig.title} reward:`, errorData);
+            console.error(`Failed to create ${rewardConfig.title} reward:`, errorData);
           }
         }
       }
     } catch (error) {
-      console.error('❌ Error syncing rewards:', error);
+      console.error('Error syncing rewards:', error);
     }
   };
 

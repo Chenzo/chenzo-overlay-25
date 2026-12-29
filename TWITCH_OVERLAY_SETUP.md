@@ -87,12 +87,12 @@ Go to [Twitch Developer Console](https://dev.twitch.tv/console) and:
 
 ### **Common Console Logs:**
 ```
-✅ Toss a Coin to Your Pirate reward created successfully
-🔌 Connected to Twitch EventSub WebSocket
-🎫 Session ID received
-✅ EventSub subscription created for reward detection
-🪙 TOSS A COIN TO YOUR PIRATE REDEMPTION DETECTED!
-👤 Redeemed by: [username]
+Toss a Coin to Your Pirate reward created successfully
+Connected to Twitch EventSub WebSocket
+Session ID received
+EventSub subscription created for reward detection
+TOSS A COIN TO YOUR PIRATE REDEMPTION DETECTED!
+Redeemed by: [username]
 ```
 
 ## 🎨 **Customization**

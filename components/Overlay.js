@@ -17,6 +17,8 @@ import { rewardsByTheme } from '../config/rewards';
 import CameraHolder from './CameraHolder';
 import AudioWaveform from './AudioWaveform';
 import DiscordImage from './DiscordImage';
+import FollowMessage from './FollowMessage';
+import SubMessage from './SubMessage';
 //import Listener from './Listener';
 
 export default function Overlay({}) {
@@ -38,6 +40,7 @@ export default function Overlay({}) {
 
   const [isLive, setIsLive] = useState(false);
   const [showCoin, setShowCoin] = useState(false);
+  const [alertQueue, setAlertQueue] = useState([]); // Follows and subs waiting to be thanked, shown one at a time
   const [showToken, setShowToken] = useState(false);
   // Dev-only placeholder backdrop so the transparent overlay has something behind it to check
   // positioning/contrast against. Rolled once per mount, not on every re-render.
@@ -261,6 +264,18 @@ export default function Overlay({}) {
     setShowCoin(false);
   };
 
+  const handleFollow = (follow) => {
+    setAlertQueue((queue) => [...queue, { ...follow, type: 'follow' }]);
+  };
+
+  const handleSub = (sub) => {
+    setAlertQueue((queue) => [...queue, { ...sub, type: 'sub' }]);
+  };
+
+  const handleAlertDone = () => {
+    setAlertQueue((queue) => queue.slice(1));
+  };
+
   const handleTokenRewardRedeemed = () => {
     console.log('Raider token reward redeemed!');
     setShowToken(true);
@@ -447,6 +462,7 @@ export default function Overlay({}) {
   const activeThemeConfig = activeTheme ? themes[activeTheme] : null;
   const currentThemeRewards = activeTheme ? rewardsByTheme[activeTheme] || [] : [];
   const ActiveThemeComponent = activeThemeConfig?.Component;
+  const currentAlert = alertQueue[0];
 
   return (
     <section className={styles.overlay}>
@@ -466,7 +482,7 @@ export default function Overlay({}) {
           hidden={!showCamera}
         />
       )}
-      <AudioWaveform active={showWaveform} />
+      <AudioWaveform active={showWaveform} restoreMic={!menuOpen} />
       <AudioObject currentAudio={currentAudio} setCurrentAudio={setCurrentAudio} />
       <VideoObject currentVideo={currentVideo} setCurrentVideo={setCurrentVideo} />
       <ChatRelay setIsChatting={setIsChatting} onMessage={setChatMessage} />
@@ -477,6 +493,8 @@ export default function Overlay({}) {
             rewards={currentThemeRewards}
             onCoinRewardRedeemed={handleCoinRewardRedeemed}
             onTokenRewardRedeemed={handleTokenRewardRedeemed}
+            onFollow={handleFollow}
+            onSub={handleSub}
             setCurrentAudio={setCurrentAudio}
           />
         </>
@@ -502,6 +520,17 @@ export default function Overlay({}) {
         setCurrentAudio={setCurrentAudio}
         isSotTheme={activeTheme === 'SoT'}
       />
+      {currentAlert?.type === 'follow' && (
+        <FollowMessage key={currentAlert.id} username={currentAlert.username} onDone={handleAlertDone} />
+      )}
+      {currentAlert?.type === 'sub' && (
+        <SubMessage
+          key={currentAlert.id}
+          username={currentAlert.username}
+          message={currentAlert.message}
+          onDone={handleAlertDone}
+        />
+      )}
       {!isLive && (
         <div className={styles.twitchStatus}>
           <img src='/images/disconnect-plug-icon.png' alt='' />
