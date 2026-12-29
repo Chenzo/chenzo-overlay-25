@@ -16,15 +16,47 @@ const GLOW_BLUR = 12;
 const CENTER_LINE_COLOR = '#00ff00';
 // Mic RMS for normal speech sits well under 1, so it's scaled up before drawing.
 const LEVEL_GAIN = 4;
+// Logo opacity when silent (matches .backdrop in the stylesheet) and at full mic level.
+const LOGO_MIN_ALPHA = 0.1;
+const LOGO_MAX_ALPHA = 0.5;
+// Mics left out of the picker: the browser's duplicate communications entry and Voicemeeter A1-A5.
+const HIDDEN_DEVICES = /^(Communications - |Voicemeeter Out A\d)/;
+// Short button names for known mics, first match wins. Anything else shows its full label.
+const SHORT_LABELS = [
+  { match: /^Default - /, name: 'Default' },
+  { match: /Yeti/, name: 'Yeti' },
+  { match: /C920/, name: 'Webcam' },
+  { match: /NVIDIA Broadcast/, name: 'NVIDIA' },
+  { match: /^CABLE Output/, name: 'Cable' },
+];
+
+// "Voicemeeter Out B3 (VB-Audio Voicemeeter VAIO)" becomes "B3".
+const getShortLabel = (label) => {
+  const known = SHORT_LABELS.find(({ match }) => match.test(label));
+  if (known) return known.name;
+
+  const voicemeeter = label.match(/^Voicemeeter Out (B\d)/);
+  return voicemeeter ? voicemeeter[1] : label;
+};
 
 // Mirrored, scrolling mic-level waveform. The mic only runs while `active` and a device has been
-// picked (click the bar to choose one). The chosen device is kept while toggled off.
-export default function AudioWaveform({ active }) {
+// picked (click the bar to choose one). The chosen device is kept while toggled off, and the last one
+// used is picked again when `restoreMic` turns true.
+export default function AudioWaveform({ active, restoreMic }) {
   const canvasRef = useRef(null);
+  const logoRef = useRef(null);
   const [devices, setDevices] = useState([]);
   const [showDeviceList, setShowDeviceList] = useState(false);
   const [selectedDeviceId, setSelectedDeviceId] = useState('');
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!restoreMic) return;
+
+    const savedMicId = localStorage.getItem('overlayMicId');
+
+    if (savedMicId) setSelectedDeviceId((currentId) => currentId || savedMicId);
+  }, [restoreMic]);
 
   useEffect(() => {
     if (!active || !selectedDeviceId) return;
@@ -71,6 +103,10 @@ export default function AudioWaveform({ active }) {
               sum += samples[i] * samples[i];
             }
             const level = Math.min(1, Math.sqrt(sum / samples.length) * LEVEL_GAIN);
+
+            if (logoRef.current) {
+              logoRef.current.style.opacity = LOGO_MIN_ALPHA + (LOGO_MAX_ALPHA - LOGO_MIN_ALPHA) * level;
+            }
 
             const step = (BAR_WIDTH + BAR_GAP) * dpr;
             const barCount = Math.floor(width / 2 / step);
@@ -158,11 +194,12 @@ export default function AudioWaveform({ active }) {
 
       setDevices(
         mediaDevices
-          .filter((d) => d.kind === 'audioinput')
+          .filter((d) => d.kind === 'audioinput' && !HIDDEN_DEVICES.test(d.label))
           .map((d) => ({
             id: d.deviceId,
             label: d.label || d.kind,
           }))
+          .sort((a, b) => getShortLabel(a.label).localeCompare(getShortLabel(b.label)))
       );
       setShowDeviceList(true);
     } catch (err) {
@@ -173,6 +210,7 @@ export default function AudioWaveform({ active }) {
 
   const handleSelectDevice = (deviceId) => {
     setSelectedDeviceId(deviceId);
+    localStorage.setItem('overlayMicId', deviceId);
     setShowDeviceList(false);
   };
 
@@ -180,22 +218,23 @@ export default function AudioWaveform({ active }) {
     <div className={`${styles.waveform} ${active ? '' : styles.hidden}`}>
       {error && <span className={styles.error}>{error}</span>}
       {showDeviceList && devices.length > 0 && (
-        <ul className={styles.deviceList}>
+        <div className={styles.deviceList}>
           {devices.map((device) => (
-            <li
+            <button
               key={device.id}
-              className={device.id === selectedDeviceId ? styles.selectedDevice : ''}
+              type='button'
+              title={device.label}
+              className={`${getShortLabel(device.label) === 'B2' ? styles.blueDevice : ''} ${
+                device.id === selectedDeviceId ? styles.selectedDevice : ''
+              }`}
               onClick={() => handleSelectDevice(device.id)}
-              role='button'
-              tabIndex={0}
-              onKeyDown={(e) => (e.key === 'Enter' ? handleSelectDevice(device.id) : null)}
             >
-              {device.label}
-            </li>
+              {getShortLabel(device.label)}
+            </button>
           ))}
-        </ul>
+        </div>
       )}
-      <img src='/CHENZO-transparent.png' alt='' className={styles.backdrop} />
+      <img ref={logoRef} src='/CHENZO-transparent.png' alt='' className={styles.backdrop} />
       {!selectedDeviceId && <span className={styles.hint}>Click to choose a mic</span>}
       <canvas
         ref={canvasRef}

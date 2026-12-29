@@ -167,9 +167,9 @@ can call. It's also now the thing that decides which theme is on screen.
   `Overlay.js` passes the active theme's reward array to two components, only once a theme is set:
   - `RewardCreator.js` — takes `rewards` as a prop. On mount **and every time the active theme's
     reward list changes** (i.e. on a theme switch), it fetches the channel's existing custom
-    rewards, deletes any whose title is in `allManagedRewardTitles` but *not* in the current
-    theme's list (cleans up the previous theme's rewards from Twitch), then creates any from the
-    current list that don't exist yet. Uses the user's own OAuth token, not the app token.
+    rewards, hides (`is_enabled: false`) any whose title is in `allManagedRewardTitles` but *not*
+    in the current theme's list, then shows the current list's rewards and creates any that don't
+    exist yet. Nothing is deleted, so icons uploaded in the Twitch dashboard are kept. Uses the user's own OAuth token, not the app token.
   - `EventSubHandler.js` — also takes `rewards` as a prop, kept in a ref so the long-lived
     EventSub WebSocket (`wss://eventsub.wss.twitch.tv/ws`, `channel.channel_points_custom_reward_redemption.add`)
     doesn't need to reconnect on a theme switch — it just matches incoming redemptions against
@@ -241,7 +241,7 @@ independent of `AudioObject`, on top of its coin-drop visual.
 
 - `ArcTheme.js` — currently renders `null` (logo commented out, see above). This is intentionally
   sparse; build it out the same way `SotTheme.js` is structured as more Arc-specific pieces exist.
-- `config/rewards/arc.js` — one reward so far ("Toss a Dollar at your Raider"), no icon yet
+- `config/rewards/arc.js` — one reward so far ("Toss a Space Buck to your Raider"), no icon yet
   (Twitch uses its stock icon), `animation: { type: 'audioonly', audioObject: 'coin' }`.
 - `components/themes/ArcCameraFrame.module.scss` — square-corner placeholder border (visual
   design still TBD, per the user).

@@ -4,9 +4,9 @@
 export const arcRewards = [
   {
     id: 'toss-a-dollar',
-    title: 'Toss a Dollar at your Raider',
+    title: 'Toss a Space Buck to your Raider',
     cost: 10,
-    prompt: 'Toss a dollar at your raider and show them some love!',
+    prompt: 'Toss a space buck to your raider and show them some love!',
     is_enabled: true,
     is_user_input_required: false,
     background_color: '#4CAF50',

@@ -1,0 +1,59 @@
+// Timeline: name flickers in (0-1.5s), thanks words flicker in (1.5-2.4s), hold for 4s, fade out (6.4-7.4s).
+.followMessage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1000;
+  color: #fff;
+  font-size: 72px;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0.75;
+  animation: fadeOut 1s ease-in 6.4s forwards;
+}
+
+// Used on each letter of the name and each word of the thanks line. The animation-delay is set inline.
+.flicker {
+  animation: flickerIn 0.5s step-end both;
+}
+
+.thanks {
+  font-size: 32px;
+}
+
+@keyframes flickerIn {
+  0% {
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.8;
+  }
+  20% {
+    opacity: 0.1;
+  }
+  40% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.2;
+  }
+  65% {
+    opacity: 0.7;
+  }
+  75% {
+    opacity: 0;
+  }
+  90%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes fadeOut {
+  to {
+    opacity: 0;
+  }
+}

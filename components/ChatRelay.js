@@ -41,7 +41,7 @@ export default function ChatRelay({ setIsChatting, onMessage }) {
     client.connect();
 
     client.on('connected', () => {
-      console.log('✅ Connected to Twitch chat');
+      console.log('Connected to Twitch chat');
     });
 
     client.on('message', (channel, tags, message, self) => {
