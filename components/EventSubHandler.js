@@ -128,11 +128,7 @@ export default function EventSubHandler({
               if (matchedReward.animation.type === 'ancient-coin') {
                 onCoinRewardRedeemed(); // This triggers the AncientCoin component (which handles its own audio)
               } else if (matchedReward.animation.type === 'raider-token') {
-                onTokenRewardRedeemed(); // This triggers the RaiderToken component
-                if (matchedReward.animation.audioObject) {
-                  console.log(`-- Playing AudioObject: ${matchedReward.animation.audioObject}`);
-                  setCurrentAudio(matchedReward.animation.audioObject);
-                }
+                onTokenRewardRedeemed(); // This triggers the RaiderToken component (which handles its own audio)
               } else if (matchedReward.animation.type === 'audioonly' && matchedReward.animation.audioObject) {
                 console.log(`-- Playing AudioObject: ${matchedReward.animation.audioObject}`);
                 setCurrentAudio(matchedReward.animation.audioObject);

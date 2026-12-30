@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { hasFullAccess } from '../config/authorizedUsers';
 
 import styles from './Overlay.module.scss';
@@ -21,6 +21,12 @@ import FollowMessage from './FollowMessage';
 import SubMessage from './SubMessage';
 //import Listener from './Listener';
 
+// Twitch category name for each theme, as listed on Twitch (matched case-insensitively).
+const twitchCategories = {
+  SoT: 'Sea of Thieves',
+  Arc: 'ARC Raiders',
+};
+
 export default function Overlay({}) {
   const murrayURL = process.env.NEXT_PUBLIC_MURRAY_SERVER;
   const [alignment, setAlignment] = useState(50);
@@ -31,9 +37,13 @@ export default function Overlay({}) {
   const [loggedIn, setLoggedIn] = useState(false);
   const [menuOpen, setMenuOpen] = useState(true);
   const [overlayToggle, setOverlayToggle] = useState(null); // Possible values: '', 'afk', 'whiskey', 'family', 'skullvatar'
-  const [streamDescription, setStreamDescription] = useState(
-    `The crew of the Holy Bartender has set sail again on The Sea of Thieves! There's a stream! Come watch along https://www.twitch.tv/chenzorama`
-  );
+  const [streamTitle, setStreamTitle] = useState('');
+  const [discordMessages, setDiscordMessages] = useState({
+    SoT: `The crew of the Holy Bartender has set sail again on The Sea of Thieves! There's a stream! Come watch along https://www.twitch.tv/chenzorama`,
+    Arc: 'Pirates in Speranza',
+  });
+  const [isUpdatingTwitch, setIsUpdatingTwitch] = useState(false);
+  const [twitchUpdateError, setTwitchUpdateError] = useState('');
 
   const isDevelopment = false; // = process.env.NODE_ENV === 'development';
   console.log('isDevelopment:', isDevelopment);
@@ -41,7 +51,8 @@ export default function Overlay({}) {
   const [isLive, setIsLive] = useState(false);
   const [showCoin, setShowCoin] = useState(false);
   const [alertQueue, setAlertQueue] = useState([]); // Follows and subs waiting to be thanked, shown one at a time
-  const [showToken, setShowToken] = useState(false);
+  const [tokens, setTokens] = useState([]); // Ids of the raider tokens on screen, one per redemption
+  const nextTokenIdRef = useRef(0);
   // Dev-only placeholder backdrop so the transparent overlay has something behind it to check
   // positioning/contrast against. Rolled once per mount, not on every re-render.
   const [devGradient] = useState(() => {
@@ -55,7 +66,15 @@ export default function Overlay({}) {
   const [showBartender, setShowBartender] = useState(true);
   const [showCamera, setShowCamera] = useState(true);
   const [showWaveform, setShowWaveform] = useState(false);
-  const [activeTheme, setActiveTheme] = useState(null); // Possible values: null, 'SoT', 'Arc' — set by Murray's setTheme event
+  const [activeTheme, setActiveTheme] = useState(null); // Possible values: null, 'SoT', 'Arc' — set by Murray's setTheme event or the menu's stream buttons
+
+  // The Discord message follows the active theme. It's kept in a ref because checkStreamStatus
+  // polls from the first render and would otherwise post the message as it was on page load.
+  const streamDescription = discordMessages[activeTheme] || discordMessages.SoT;
+  const streamDescriptionRef = useRef(streamDescription);
+  useEffect(() => {
+    streamDescriptionRef.current = streamDescription;
+  }, [streamDescription]);
 
   // Twitch followers/subs + chat: fetched here at the overlay level so the connection stays up
   // regardless of theme, then handed down as props to whichever theme is mounted to render.
@@ -155,7 +174,9 @@ export default function Overlay({}) {
       }
     } catch (error) {
       console.error('Error fetching Twitch status:', error);
-      setStatus('❌ Error checking status.');
+      setTimeout(() => {
+        checkStreamStatus();
+      }, 60000);
     }
   };
 
@@ -196,7 +217,7 @@ export default function Overlay({}) {
       title: title,
       game_name: game_name,
       thumbnail_url: `${cleaned_thumbnail_url}?rn=${randomNumber}`,
-      streamDescription: streamDescription,
+      streamDescription: streamDescriptionRef.current,
     };
 
     const response = await fetch('/api/postToDiscord', {
@@ -245,6 +266,63 @@ export default function Overlay({}) {
     postToAnounce(streamData.title, streamData.game_name, streamData.thumbnail_url);
   };
 
+  const setDiscordMessage = (theme, message) => {
+    const updatedMessages = { ...discordMessages, [theme]: message };
+    setDiscordMessages(updatedMessages);
+    localStorage.setItem('overlayDiscordMessages', JSON.stringify(updatedMessages));
+  };
+
+  const updateTwitchChannel = async (categoryName) => {
+    const headers = {
+      Authorization: `Bearer ${localStorage.getItem('twitchAccessToken')}`,
+      'Client-Id': process.env.NEXT_PUBLIC_TWITCH_CLIENT_ID,
+    };
+
+    const searchResponse = await fetch(
+      `https://api.twitch.tv/helix/search/categories?query=${encodeURIComponent(categoryName)}`,
+      { headers }
+    );
+    const searchResult = await searchResponse.json();
+    if (!searchResponse.ok) {
+      throw new Error(searchResult.message);
+    }
+
+    const category = searchResult.data.find((item) => item.name.toLowerCase() === categoryName.toLowerCase());
+    if (!category) {
+      throw new Error(`Category "${categoryName}" not found`);
+    }
+
+    const updateResponse = await fetch(
+      `https://api.twitch.tv/helix/channels?broadcaster_id=${process.env.NEXT_PUBLIC_TWITCH_USERID}`,
+      {
+        method: 'PATCH',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: streamTitle, game_id: category.id }),
+      }
+    );
+    if (!updateResponse.ok) {
+      const updateResult = await updateResponse.json();
+      throw new Error(updateResult.message);
+    }
+  };
+
+  const handleStreamGame = async (theme) => {
+    setActiveTheme(theme);
+    localStorage.setItem('overlayTheme', theme);
+    setTwitchUpdateError('');
+    setIsUpdatingTwitch(true);
+
+    try {
+      await updateTwitchChannel(twitchCategories[theme]);
+      closeMenu();
+    } catch (error) {
+      console.error('Error updating Twitch channel:', error);
+      setTwitchUpdateError(`Twitch was not updated: ${error.message}`);
+    } finally {
+      setIsUpdatingTwitch(false);
+    }
+  };
+
   const openMenu = () => {
     console.log('Opening menu...');
     setMenuOpen(true);
@@ -278,11 +356,13 @@ export default function Overlay({}) {
 
   const handleTokenRewardRedeemed = () => {
     console.log('Raider token reward redeemed!');
-    setShowToken(true);
+    const id = nextTokenIdRef.current;
+    nextTokenIdRef.current += 1;
+    setTokens((currentTokens) => [...currentTokens, id]);
   };
 
-  const handleTokenHidden = () => {
-    setShowToken(false);
+  const handleTokenDone = (id) => {
+    setTokens((currentTokens) => currentTokens.filter((tokenId) => tokenId !== id));
   };
 
   useEffect(() => {
@@ -293,6 +373,9 @@ export default function Overlay({}) {
     if (savedShowCamera) setShowCamera(savedShowCamera === 'true');
     const savedShowWaveform = localStorage.getItem('overlayShowWaveform');
     if (savedShowWaveform) setShowWaveform(savedShowWaveform === 'true');
+    // Restore the Discord messages edited in the menu (saved in setDiscordMessage).
+    const savedDiscordMessages = localStorage.getItem('overlayDiscordMessages');
+    if (savedDiscordMessages) setDiscordMessages(JSON.parse(savedDiscordMessages));
 
     if (!isDevelopment) {
       listenToServer();
@@ -359,6 +442,38 @@ export default function Overlay({}) {
       setUsername(null);
     }
   }, [loggedIn]);
+
+  // Load the current stream title from Twitch each time the menu opens.
+  useEffect(() => {
+    if (!loggedIn || !menuOpen) return;
+
+    const fetchStreamTitle = async () => {
+      try {
+        const response = await fetch(
+          `https://api.twitch.tv/helix/channels?broadcaster_id=${process.env.NEXT_PUBLIC_TWITCH_USERID}`,
+          {
+            headers: {
+              Authorization: `Bearer ${localStorage.getItem('twitchAccessToken')}`,
+              'Client-Id': process.env.NEXT_PUBLIC_TWITCH_CLIENT_ID,
+            },
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error('Failed to fetch stream title');
+        }
+
+        const data = await response.json();
+        setStreamTitle(data.data[0].title);
+      } catch (error) {
+        console.error(error);
+        setTwitchUpdateError('Could not load the stream title from Twitch.');
+      }
+    };
+
+    setTwitchUpdateError('');
+    fetchStreamTitle();
+  }, [loggedIn, menuOpen]);
 
   // Poll followers/subs regardless of theme; the active theme renders the resulting data.
   useEffect(() => {
@@ -475,8 +590,6 @@ export default function Overlay({}) {
           afkType={overlayToggle}
           frameClassName={activeThemeConfig?.cameraFrameClassName}
           FrameWrapper={activeThemeConfig?.cameraFrameWrapper}
-          BehindContent={activeThemeConfig?.cameraBehindContent}
-          behindContentProps={{ showToken, onTokenHidden: handleTokenHidden }}
           mirror={activeThemeConfig?.cameraMirror}
           positionSide={activeThemeConfig?.cameraPositionSide}
           hidden={!showCamera}
@@ -507,6 +620,8 @@ export default function Overlay({}) {
           setCurrentAudio={setCurrentAudio}
           showCoin={showCoin}
           onCoinHidden={handleCoinHidden}
+          tokens={tokens}
+          onTokenDone={handleTokenDone}
           followers={followers}
           subs={subs}
           showingSubs={showingSubs}
@@ -541,21 +656,49 @@ export default function Overlay({}) {
         <div className={styles.menuWindow}>
           <div className={styles.menuContent}>
             <button className={styles.closeMenu} onClick={closeMenu} />
-            {loggedIn && <LogOutButton setLoggedIn={setLoggedIn} redirectTo={window.location.pathname} />}
-
-            <hr />
-            <div className={styles.testButton}>
-              <button onClick={fakePostToAnounce}>TEST POST TO DISCORD</button>
+            <div className={styles.streamTitle}>
+              <label htmlFor='streamTitle'>Stream Title</label>
+              <textarea
+                id='streamTitle'
+                rows='3'
+                value={streamTitle}
+                maxLength='140'
+                onChange={(e) => setStreamTitle(e.target.value.replace(/\n/g, ' '))}
+              />
+              <div className={styles.titleCount}>{streamTitle.length}/140</div>
             </div>
 
-            <div className={styles.inputSpace}>
+            <div className={styles.gameColumn}>
+              <h2>Sea of Thieves</h2>
               <textarea
                 placeholder='Enter a message to post to Discord...'
-                value={streamDescription}
+                value={discordMessages.SoT}
                 maxLength='175'
-                onChange={(e) => setStreamDescription(e.target.value)}
+                onChange={(e) => setDiscordMessage('SoT', e.target.value)}
               />
+              <button disabled={isUpdatingTwitch} onClick={() => handleStreamGame('SoT')}>
+                STREAM SEA OF THIEVES
+              </button>
             </div>
+
+            <div className={styles.gameColumn}>
+              <h2>Arc Raiders</h2>
+              <textarea
+                placeholder='Enter a message to post to Discord...'
+                value={discordMessages.Arc}
+                maxLength='175'
+                onChange={(e) => setDiscordMessage('Arc', e.target.value)}
+              />
+              <button disabled={isUpdatingTwitch} onClick={() => handleStreamGame('Arc')}>
+                STREAM ARC RAIDERS
+              </button>
+            </div>
+
+            {twitchUpdateError && <p className={styles.updateError}>{twitchUpdateError}</p>}
+          </div>
+          <div className={styles.menuActions}>
+            <button onClick={fakePostToAnounce}>TEST POST TO DISCORD</button>
+            <LogOutButton setLoggedIn={setLoggedIn} redirectTo={window.location.pathname} />
           </div>
         </div>
       )}

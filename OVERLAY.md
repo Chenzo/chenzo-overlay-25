@@ -45,9 +45,9 @@ Run locally: `npm run dev` → `http://localhost:3001`. OBS target (from README)
 
 ## Theming system
 
-`Overlay.js` holds an `activeTheme` state (`null` | `'SoT'` | `'Arc'`), set entirely by Murray:
-a `setTheme` SSE event with `theTarget` of `'SoT'` or `'Arc'` (see Murray section below). Until
-that event arrives, the overlay renders only the base chrome (audio player, camera, Twitch/Murray
+`Overlay.js` holds an `activeTheme` state (`null` | `'SoT'` | `'Arc'`), set by Murray (a `setTheme`
+SSE event with `theTarget` of `'SoT'` or `'Arc'`, see Murray section below) or by the menu's stream
+buttons, which also set the Twitch title and category. Until one of those happens, the overlay renders only the base chrome (audio player, camera, Twitch/Murray
 connections) with no theme content — by design, so a fresh page load shows nothing themed until
 Murray says which game is live.
 
@@ -233,16 +233,16 @@ independent of `AudioObject`, on top of its coin-drop visual.
   (ribbons, skull meter, gold parchment texture, ancient coin) are SoT-styled assets referenced
   directly by class name/path — not yet routed through any theme-asset abstraction, so they'd
   need to move into `SotTheme`-scoped files if a future cleanup wants full isolation.
-- `components/Overlay.js` — the default `streamDescription` text (Discord announce box default)
-  still hardcodes "Sea of Thieves" and the streamer's Twitch handle; this is base-level, not
-  theme-scoped, since it's just a textarea default value the streamer edits per-stream anyway.
+- `components/Overlay.js` — `discordMessages` holds the default Discord announce text for each
+  theme. The active theme's message is the one posted; edits are saved to localStorage
+  (`overlayDiscordMessages`).
 
 ## Where the Arc Raiders theme lives (work in progress)
 
-- `ArcTheme.js` — currently renders `null` (logo commented out, see above). This is intentionally
-  sparse; build it out the same way `SotTheme.js` is structured as more Arc-specific pieces exist.
+- `ArcTheme.js` — currently renders only `RaiderToken` (logo commented out, see above). This is
+  intentionally sparse; build it out the same way `SotTheme.js` is structured as more Arc-specific pieces exist.
 - `config/rewards/arc.js` — one reward so far ("Toss a Space Buck to your Raider"), no icon yet
-  (Twitch uses its stock icon), `animation: { type: 'audioonly', audioObject: 'coin' }`.
+  (Twitch uses its stock icon), `animation: { type: 'raider-token' }`.
 - `components/themes/ArcCameraFrame.module.scss` — square-corner placeholder border (visual
   design still TBD, per the user).
 - `components/themes/ArcWonkyFrame.js` — gold/5px/20s configuration of the shared `WonkyFrame`

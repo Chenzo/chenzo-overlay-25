@@ -59,7 +59,6 @@ In JS, pitch, roll and y are negated, because tracking space is y-up and CSS is 
   2. The `jawOpen` score is noisy and often tops out around 0.4–0.7 rather than 1.
   3. `SMOOTHING = 0.5` reacts quickly to single bad frames.
 - **Tracking drops when the head turns to profile.** This is a limit of MediaPipe's face model, which usually loses the face past about 60–70° of yaw. Use the debug panel's `yaw` and `face` lines to find the exact cutoff.
-- **RaiderToken shows through.** Both theme frames have a see-through background, so in the Arc theme the RaiderToken behind the frame is visible behind the skull.
 - **GPU load.** Tracking runs on the GPU alongside the game. Watch for stutter in Arc Raiders.
 
 ## Open questions and next options

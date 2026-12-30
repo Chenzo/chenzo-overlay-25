@@ -14,8 +14,7 @@ export const arcRewards = [
     // No default_image yet — Twitch will use its stock icon until an Arc-specific one exists.
     animation: {
       type: 'raider-token',
-      duration: 3000,
-      audioObject: 'token',
+      duration: 2500,
     },
   },
 ];
