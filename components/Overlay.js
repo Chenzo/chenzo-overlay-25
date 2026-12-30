@@ -84,10 +84,52 @@ export default function Overlay({}) {
   const [isChatting, setIsChatting] = useState(false);
   const [chatMessage, setChatMessage] = useState(null);
 
+  // Tells the Stream Deck plugin what the overlay is showing. Only the OBS browser source reports,
+  // so an open browser tab can't contradict it. Add ?reportState=1 to the URL to test in a browser.
+  const reportOverlayState = async () => {
+    const isReporter =
+      Boolean(window.obsstudio) || new URLSearchParams(window.location.search).get('reportState') === '1';
+    if (!isReporter) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`${murrayURL}/crewBoard/pushSound`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          theEvent: 'overlayState',
+          theTarget: '',
+          theValue: { overlayToggle: overlayToggleRef.current || '' },
+          uid: 'teaxc64in',
+        }),
+      });
+      if (!response.ok) {
+        console.error('Error reporting overlay state:', response.status);
+      }
+    } catch (error) {
+      console.error('Error reporting overlay state:', error);
+    }
+  };
+
+  // The event handler in listenToServer is set up once, so it reads the current value from a ref.
+  const overlayToggleRef = useRef(overlayToggle);
+  useEffect(() => {
+    overlayToggleRef.current = overlayToggle;
+    reportOverlayState();
+  }, [overlayToggle]);
+
   const listenToServer = () => {
     console.log('Listening to server...');
     console.log(`${murrayURL}/overlay-events`);
     const eventSource = new EventSource(`${murrayURL}/overlay-events`);
+
+    // Runs on the first connection and every reconnect.
+    eventSource.onopen = () => {
+      reportOverlayState();
+    };
 
     eventSource.onmessage = (event) => {
       console.log('event received');
@@ -112,6 +154,8 @@ export default function Overlay({}) {
         } else if (data?.theEvent == 'overlayToggle') {
           console.log(`data?.theEvent: ${data.theTarget}`);
           setOverlayToggle(data.theTarget); // Possible values: '', 'afk', 'whiskey', 'family', 'skullvatar'
+        } else if (data?.theEvent == 'requestState') {
+          reportOverlayState();
         } else if (data?.theEvent == 'showBartender') {
           setShowBartender(data?.theTarget === 'true' ? true : false);
         } else if (data?.theEvent == 'showCamera') {

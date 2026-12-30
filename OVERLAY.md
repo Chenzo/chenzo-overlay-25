@@ -134,6 +134,7 @@ It's not part of this repo; this app is just a client of it. Two directions of t
    - `playaudio` → sets `currentAudio`, picked up by `AudioObject.js`
    - `overlayToggle` → sets `overlayToggle` state (`'', 'afk', 'whiskey', 'family'`), consumed by
      `CameraHolder`'s `afkType` prop to swap in a placeholder clip instead of the live feed
+   - `requestState` → the overlay replies with an `overlayState` event (see below)
    - `showBartender` → toggles SoT's Header/Footer visibility
    - `shipsunk` / `shipresunk` / `*-flag` / `factionshipsunk*` → pushes a ship type onto
      `sunkShipArray`, rendered by SoT's `Sunks.js` as a sinking-ship animation
@@ -144,6 +145,8 @@ It's not part of this repo; this app is just a client of it. Two directions of t
    Murray simply won't send them while Arc is active, so no theme-routing was added for them;
    the state just sits unused when `SotTheme` isn't mounted.
 2. **Overlay/Sounder → Server (POST)**:
+   - `Overlay.js` posts `overlayState` to `${murrayURL}/crewBoard/pushSound` so a Stream Deck plugin
+     can show what's on. Only sent from OBS, or with `?reportState=1`. See `.docs/push-api.md`.
    - `/sounder` posts to `${murrayURL}/crewBoard/pushSound` (play a sound) and
      `${murrayURL}/murray-talks` (TTS) so a mod can trigger overlay effects without needing
      Twitch channel points.

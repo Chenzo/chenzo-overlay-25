@@ -41,8 +41,21 @@ The endpoint is named `pushSound`, but the overlay acts on any `theEvent` it rec
 | `shipsunk`, `shipresunk`, `shipsunk-flag`, `shipresunk-flag`, `factionshipsunk`, `factionshipsunk-flag` | `galleon`, `brig`, `sloop` | Plays the SoT sinking-ship animation |
 | `didEvent` | `bbsunk`, `bbpsunk` | Plays the Burning Blade sinking animation |
 | `imagePush` | (unused) | Shows a Discord image. The data goes in `theValue` |
+| `requestState` | (unused) | Asks the overlay to send `overlayState` |
 
 `setTheme`, `showCamera` and `showWaveform` are saved to the browser's localStorage (`overlayTheme`, `overlayShowCamera`, `overlayShowWaveform`). They're restored when the overlay loads, so the last state comes back after a reload or an OBS restart. Other commands aren't saved.
+
+## State reports
+
+The overlay also sends an event of its own, `overlayState`, through the same endpoint. It's for the planned Stream Deck plugin (see `stream-deck-plugin-plan.md`), and says what the overlay is showing:
+
+```json
+{ "theEvent": "overlayState", "theTarget": "", "theValue": { "overlayToggle": "afk" }, "uid": "teaxc64in" }
+```
+
+- `overlayToggle` is `""` when the live camera is showing.
+- It's sent when the overlay loads, when `overlayToggle` changes, each time the event connection opens or reopens, and in reply to `requestState`.
+- Only the OBS browser source sends it. To test in a normal browser, add `?reportState=1` to the overlay URL.
 
 ## Details
 

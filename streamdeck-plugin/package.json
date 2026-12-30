@@ -1,0 +1,21 @@
+{
+  "name": "chenzo-overlay-streamdeck-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "rollup -c",
+    "watch": "rollup -c -w --watch.onEnd=\"streamdeck restart com.chenzorama.overlay\"",
+    "validate": "streamdeck validate com.chenzorama.overlay.sdPlugin",
+    "link": "streamdeck link com.chenzorama.overlay.sdPlugin"
+  },
+  "dependencies": {
+    "@elgato/streamdeck": "^3.0.9"
+  },
+  "devDependencies": {
+    "@elgato/cli": "^1.10.8",
+    "@rollup/plugin-commonjs": "^29.1.2",
+    "@rollup/plugin-node-resolve": "^16.1.0",
+    "rollup": "^5.2.1"
+  }
+}
