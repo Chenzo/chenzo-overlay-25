@@ -19,8 +19,6 @@ export default function CameraHolder({
   afkType,
   frameClassName,
   FrameWrapper = Fragment,
-  BehindContent = null,
-  behindContentProps = {},
   mirror = false,
   positionSide = 'right',
   hidden = false,
@@ -292,7 +290,6 @@ export default function CameraHolder({
         </div>
       )}
       <div className={styles.frameStack}>
-        {BehindContent && <BehindContent {...behindContentProps} className={styles.behindContent} />}
         <FrameWrapper>
           <div
             className={`${styles.frame} ${frameClassName || ''}`}

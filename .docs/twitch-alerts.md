@@ -58,8 +58,19 @@ Run these in a separate terminal:
 | `twitch event trigger channel.subscribe --transport=websocket` | "thanks for subscribing!" |
 | `twitch event trigger channel.subscription.message --transport=websocket` | "thanks for N months!" (the CLI makes up the number) |
 
+To test the Arc raider token, switch to the Arc theme and run:
+
+```
+twitch event trigger channel.channel_points_custom_reward_redemption.add --transport=websocket --item-name="Toss a Space Buck to your Raider"
+```
+
+- `--item-name` must match the reward title in `config/rewards/arc.js`.
+- Add `--count=5` to launch several tokens at once. Each redemption gets its own token and sound.
+
+For all of these commands:
+
 - `--transport=websocket` is required. Without it, the CLI uses webhooks and the overlay gets nothing.
-- Add `--count=3` to fire several at once and check that they queue.
+- For follows and subs, add `--count=3` to fire several at once and check that they queue.
 - The name is always `testFromUser`.
 
 ### What test mode changes

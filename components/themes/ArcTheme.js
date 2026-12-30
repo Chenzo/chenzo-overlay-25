@@ -1,7 +1,9 @@
 // import ArcWonkyFrame from './ArcWonkyFrame';
 // import styles from './ArcTheme.module.scss';
 
-export default function ArcTheme() {
+import RaiderToken from '../RaiderToken';
+
+export default function ArcTheme({ tokens, onTokenDone }) {
   // Logo temporarily disabled while sizing/placement gets finalized — uncomment to bring back.
   // return (
   //   <div className={styles.logoWrapper}>
@@ -10,5 +12,5 @@ export default function ArcTheme() {
   //     </ArcWonkyFrame>
   //   </div>
   // );
-  return null;
+  return tokens.map((id) => <RaiderToken key={id} onDone={() => onTokenDone(id)} />);
 }

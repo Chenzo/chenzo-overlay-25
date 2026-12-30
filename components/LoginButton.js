@@ -7,7 +7,7 @@ export default function LoginButton() {
     const clientId = process.env.NEXT_PUBLIC_TWITCH_CLIENT_ID;
     const redirectUri = process.env.NEXT_PUBLIC_TWITCH_REDIRECT_URI;
     const scope =
-      'moderator:read:followers channel:read:subscriptions channel:read:redemptions channel:manage:redemptions';
+      'moderator:read:followers channel:read:subscriptions channel:read:redemptions channel:manage:redemptions channel:manage:broadcast';
 
     // Add the current path as a state parameter for redirect
     const currentPath = window.location.pathname;

@@ -2,43 +2,41 @@
 import { useEffect, useRef, useState } from 'react';
 import styles from './RaiderToken.module.scss';
 
-export default function RaiderToken({ showToken, onTokenHidden, className }) {
-  const [isVisible, setIsVisible] = useState(false);
-  const [randomX, setRandomX] = useState(50);
-  const onTokenHiddenRef = useRef(onTokenHidden);
+const TOKEN_SOUND = `${process.env.NEXT_PUBLIC_BUCKET_URL}/audio/tokensound.mp3`;
+const TOKEN_DURATION = 2500; // 1.2s flight + 1s spin (bounces and slides meanwhile) + 0.3s fade, see RaiderToken.module.scss
+
+// One of these is mounted per redemption, so several can be on screen at once.
+export default function RaiderToken({ onDone }) {
+  // Random side, distance and arc height for each token.
+  const [landX] = useState(() => {
+    const side = Math.random() < 0.5 ? -1 : 1;
+    return side * (Math.random() * 30 + 10); // comes to rest 10vw to 40vw either side of center
+  });
+  const [peakHeight] = useState(() => Math.random() * 200 + 250); // 250px to 450px
+  const onDoneRef = useRef(onDone);
 
   useEffect(() => {
-    onTokenHiddenRef.current = onTokenHidden;
-  }, [onTokenHidden]);
+    onDoneRef.current = onDone;
+  }, [onDone]);
 
   useEffect(() => {
-    if (showToken) {
-      // Random horizontal spot within the frame width, re-rolled on every redemption.
-      setRandomX(Math.random() * 70 + 15); // 15% to 85%
-      setIsVisible(true);
+    const audio = new Audio(TOKEN_SOUND);
+    audio.play().catch((error) => {
+      console.error('Unable to play token sound', error);
+    });
 
-      const timer = setTimeout(() => {
-        setIsVisible(false);
-        onTokenHiddenRef.current();
-      }, 3000);
-
-      return () => clearTimeout(timer);
-    }
-    // onTokenHidden is read via a ref so an Overlay re-render (which gives it a new identity
-    // every time) doesn't re-trigger this effect and reroll/reset a token that's mid-flight.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showToken]);
-
-  if (!isVisible) return null;
+    // Not cleared on unmount, so a token cut short by a theme change is still removed from the list
+    // in Overlay and doesn't replay when the theme comes back.
+    setTimeout(() => {
+      onDoneRef.current();
+    }, TOKEN_DURATION);
+  }, []);
 
   return (
-    <div className={`${styles.raiderTokenWrapper} ${className || ''}`}>
-      <img
-        src='/images/raider-token.webp'
-        alt='Raider Token'
-        className={styles.raiderToken}
-        style={{ left: `${randomX}%` }}
-      />
+    <div className={styles.raiderTokenWrapper} style={{ '--land-x': `${landX}vw`, '--peak-height': `${peakHeight}px` }}>
+      <div className={styles.arc}>
+        <img src='/images/raider-token.webp' alt='Raider Token' className={styles.raiderToken} />
+      </div>
     </div>
   );
 }

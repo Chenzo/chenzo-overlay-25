@@ -41,6 +41,7 @@
     .menuWindow {
         position: absolute;
         top:0;
+        z-index: 1200;
         width: 100vw;
         height: 100vh;
         display: flex;
@@ -53,6 +54,9 @@
             box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
             position: relative;
             text-align: center;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
 
             button {
                 padding: 10px;
@@ -70,19 +74,66 @@
                     background-color: $gold_orange;
                     border-radius: 10px;
                 }
+            }
 
-                &.testButton {
-                    background-color: aqua;
+            .streamTitle {
+                grid-column: 1 / -1;
+
+                label {
+                    display: block;
+                    font-size: 20px;
+                    margin-bottom: 5px;
+                }
+
+                textarea {
+                    width: 100%;
+                    box-sizing: border-box;
+                    padding: 10px;
+                    font-size: 30px;
                 }
             }
 
-            .inputSpace {
-                margin-top: 15px;
+            .titleCount {
+                font-size: 20px;
+                text-align: right;
+            }
+
+            .gameColumn {
+                h2 {
+                    margin: 0 0 10px;
+                }
+
                 textarea {
-                    width: 800px;
-                    height: 200px;
+                    display: block;
+                    width: 500px;
+                    height: 250px;
+                    box-sizing: border-box;
                     font-size: 30px;
                 }
+            }
+
+            .updateError {
+                grid-column: 1 / -1;
+                margin: 0;
+                padding: 10px;
+                font-size: 20px;
+                color: white;
+                background-color: $gold_orange;
+            }
+        }
+
+        // Sits left of the invisible Open Menu button and the disconnected icon.
+        .menuActions {
+            position: absolute;
+            bottom: 10px;
+            right: 120px;
+            display: flex;
+            gap: 10px;
+
+            button {
+                padding: 10px;
+                border: none;
+                font-size: 20px;
             }
         }
     }
