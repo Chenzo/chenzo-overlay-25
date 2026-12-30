@@ -41,3 +41,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# stream deck plugin
+/streamdeck-plugin/node_modules
+/streamdeck-plugin/*.sdPlugin/bin
+/streamdeck-plugin/*.sdPlugin/logs

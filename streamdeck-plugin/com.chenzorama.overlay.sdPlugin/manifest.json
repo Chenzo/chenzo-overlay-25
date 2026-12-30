@@ -1,0 +1,61 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "Name": "Chenzo Overlay",
+  "Version": "0.1.0.0",
+  "Author": "Chenzo",
+  "Description": "Controls the chenzo-overlay stream overlay and shows what it's doing.",
+  "UUID": "com.chenzorama.overlay",
+  "Category": "Chenzo Overlay",
+  "CategoryIcon": "imgs/plugin/category-icon",
+  "Icon": "imgs/plugin/marketplace",
+  "CodePath": "bin/plugin.js",
+  "Actions": [
+    {
+      "Name": "Overlay Toggle",
+      "UUID": "com.chenzorama.overlay.toggle",
+      "Icon": "imgs/actions/overlay-toggle/icon",
+      "Tooltip": "Turns an overlay on or off, and lights up while it's showing.",
+      "Controllers": ["Keypad"],
+      "PropertyInspectorPath": "ui/overlay-toggle.html",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Name": "Off",
+          "Image": "imgs/actions/overlay-toggle/key-off",
+          "TitleAlignment": "bottom"
+        },
+        {
+          "Name": "On",
+          "Image": "imgs/actions/overlay-toggle/key-on",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    },
+    {
+      "Name": "Timer",
+      "UUID": "com.chenzorama.overlay.timer",
+      "Icon": "imgs/actions/timer/icon",
+      "Tooltip": "Tap to choose 60, 90 or 120 seconds. Tap again while it's running to reset it.",
+      "Controllers": ["Keypad"],
+      "PropertyInspectorPath": "ui/timer.html",
+      "States": [
+        {
+          "Image": "imgs/actions/timer/key"
+        }
+      ]
+    }
+  ],
+  "SDKVersion": 3,
+  "Software": {
+    "MinimumVersion": "7.1"
+  },
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Nodejs": {
+    "Version": "24"
+  }
+}
